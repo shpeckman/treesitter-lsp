@@ -94,16 +94,21 @@ module TreeSitter::LSP
     def self.document_symbols(json : JSON::Builder, document : Document) : Nil
       json.array do
         tree = document.tree || next
-        definitions = if tags = document.grammar.try(&.tags)
-                        root = tree.root
-                        tags.tags(tree, document.text.string).compact_map { |tag| widen(tag, root) if tag.definition? }
-                      elsif locals = document.locals
-                        local_definitions(locals)
-                      else
-                        next
-                      end
+        definitions = document.grammar.try { |grammar| definitions(grammar, tree, document.text.string) } || next
         definitions.sort_by! { |tag| {tag.range.begin, -tag.range.end} }
         symbols(json, document, definitions, 0, definitions.size)
+      end
+    end
+
+    # :nodoc:
+    # Returns the definitions in *tree* of *source*: the tags query ones, else the locals query ones; `nil` when the
+    # grammar has neither query.
+    def self.definitions(grammar : Grammar, tree : Tree, source : String) : Array(Tag)?
+      if tags = grammar.tags
+        root = tree.root
+        tags.tags(tree, source).compact_map { |tag| widen(tag, root) if tag.definition? }
+      elsif query = grammar.locals
+        local_definitions(Locals.new(query, tree.root, source))
       end
     end
 

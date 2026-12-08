@@ -22,6 +22,7 @@ module TreeSitter::LSP
       @initialized = false
       @shutdown = false
       @languages = Languages.new(@query_directories + Queries.directories) { |message| log(message) }
+      @workspace = Workspace.new([] of String, @languages, @encoding)
     end
 
     # Answers messages until an `exit` notification or the end of the input; returns the exit status: 0 after a
@@ -98,6 +99,8 @@ module TreeSitter::LSP
           with_document(json, params, empty: true) { |document| Features.selection_ranges(json, document, params) }
         when "textDocument/onTypeFormatting"
           with_document(json, params) { |document| Features.on_type_formatting(json, document, params) }
+        when "workspace/symbol"
+          @workspace.symbols(json, params["query"]?.try(&.as_s?) || "", @documents.each_value)
         else
           raise ResponseError.new(ResponseError::METHOD_NOT_FOUND, "unknown method #{method}")
         end
@@ -132,6 +135,17 @@ module TreeSitter::LSP
       end
     end
 
+    # Returns the paths of the `file:` workspace folders of an initialize request, else of its root.
+    private def workspace_roots(params : JSON::Any) : Array(String)
+      uris = params["workspaceFolders"]?.try(&.as_a?).try &.compact_map(&.dig?("uri").try(&.as_s?))
+      uris = [params["rootUri"]?.try(&.as_s?)].compact if uris.nil? || uris.empty?
+      roots = uris.select(&.starts_with?("file:")).map { |uri| Document.path(uri) }
+      if roots.empty? && (path = params["rootPath"]?.try(&.as_s?))
+        roots << path
+      end
+      roots.uniq
+    end
+
     private def initialize_server(params : JSON::Any) : String
       raise ResponseError.new(ResponseError::INVALID_REQUEST, "server already initialized") if @initialized
       @initialized = true
@@ -140,9 +154,10 @@ module TreeSitter::LSP
       @encoding = {Encoding::UTF8, Encoding::UTF32}.find { |encoding| names.includes?(encoding.protocol_name) } ||
                   Encoding::UTF16
       if directories = params.dig?("initializationOptions", "queryDirectories").try(&.as_a?)
-        extra = directories.compact_map(&.as_s?).map { |directory| Path[directory].expand(home: true).to_s }
+        extra = directories.compact_map(&.as_s?).reject(&.empty?).map { |directory| Path[directory].expand(home: true).to_s }
         @languages = Languages.new(@query_directories + extra + Queries.directories) { |message| log(message) }
       end
+      @workspace = Workspace.new(workspace_roots(params), @languages, @encoding)
       JSON.build do |json|
         json.object do
           json.field("capabilities") { capabilities(json) }
@@ -178,6 +193,7 @@ module TreeSitter::LSP
         end
         json.field "foldingRangeProvider", true
         json.field "documentSymbolProvider", true
+        json.field "workspaceSymbolProvider", true
         json.field "definitionProvider", true
         json.field "referencesProvider", true
         json.field "documentHighlightProvider", true

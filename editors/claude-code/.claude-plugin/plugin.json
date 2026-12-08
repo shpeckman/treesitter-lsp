@@ -1,0 +1,20 @@
+{
+  "name": "treesitter-lsp",
+  "displayName": "Tree-sitter LSP",
+  "description": "Syntax diagnostics, symbols, same-file definitions and references for every installed Tree-sitter grammar",
+  "author": {
+    "name": "shpeckman"
+  },
+  "homepage": "https://github.com/shpeckman/treesitter-lsp",
+  "repository": "https://github.com/shpeckman/treesitter-lsp",
+  "license": "MIT",
+  "keywords": ["lsp", "tree-sitter", "code-intelligence"],
+  "userConfig": {
+    "query_directory": {
+      "type": "directory",
+      "title": "Query directory",
+      "description": "Directory searched for <grammar>/<kind>.scm query files before the installed ones (optional)",
+      "default": ""
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "treesitter-lsp",
+  "owner": {
+    "name": "shpeckman"
+  },
+  "plugins": [
+    {
+      "name": "treesitter-lsp",
+      "source": "./editors/claude-code",
+      "description": "Syntax diagnostics, symbols, same-file definitions and references for every installed Tree-sitter grammar"
+    }
+  ]
+}

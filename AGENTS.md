@@ -2,7 +2,7 @@
 
 A language server (`TreeSitter::LSP`) for every Tree-sitter grammar, built on the
 treesitter shard (`require "treesitter"` and `treesitter/ide`). The features come
-from installed queries, not language code. The full API and feature table are in `README.md`.
+from installed queries, not language code. The feature table and editor setup are in `guides/`.
 
 ## Layout
 
@@ -14,7 +14,10 @@ from installed queries, not language code. The full API and feature table are in
 - `grammar.cr`: `Grammar` (lazy queries) and `Languages`.
 - `semantic_tokens.cr`: the legend and the highlight-name map.
 - `features.cr`: the remaining requests.
+- `workspace.cr`: `workspace/symbol` over the files below the workspace folders.
 - `editors/vscode`: the VSCodium/VS Code client (plain JS, `vscode-languageclient`).
+- `editors/claude-code`: the Claude Code plugin (`.claude-plugin/plugin.json`, generated `.lsp.json`,
+  `generate.cr`); the repository root's `.claude-plugin/marketplace.json` lists it.
 
 ## Gotchas
 
@@ -25,6 +28,15 @@ from installed queries, not language code. The full API and feature table are in
   the `locals.scm` definitions (except parameters, imports and labels),
   each spanning the node holding its name. A tags definition without
   `@name` (Helix style) likewise spans the node enclosing its name.
+- `workspace/symbol` walks the workspace folders (`workspaceFolders`, else `rootUri`, else `rootPath`), skipping
+  symbolic links, hidden directories, `node_modules` and files over 1 MiB. It matches names by case-insensitive
+  subsequence, returns at most 500 symbols, and caches each file's definitions by modification time.
+- Empty strings in `initializationOptions.queryDirectories` are ignored (an unset plugin option).
+- The Claude Code plugin's `.lsp.json` covers the extensions `FileType` knows for the grammars of treesitter's
+  `tools/grammars.yml`, installed or not. Claude Code picks a server by file extension only (a `.bashrc` has none),
+  so whole filenames (`Makefile`, `.bashrc`) and shebang files are unreachable there. Regenerate it with
+  `crystal run editors/claude-code/generate.cr` from the repository root; it skips the official LSP plugins'
+  extensions unless `--include .EXT`.
 - Semantic token types come from `SemanticTokens::MAP`. A highlight name with no entry, or one mapped to `nil` (punctuation), produces no token.
 - `run.sh` calls the Electron binary `/usr/share/codium/codium` and unsets `VSCODE_IPC_HOOK_CLI`. Otherwise the `codium` launcher can hand off to a running editor and exit 0 without running the tests.
 - Specs compile treesitter's bundled json grammar (`treesitter/fixture`) and write their queries to a temporary directory.

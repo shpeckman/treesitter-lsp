@@ -10,6 +10,7 @@ require "./treesitter-lsp/grammar"
 require "./treesitter-lsp/document"
 require "./treesitter-lsp/semantic_tokens"
 require "./treesitter-lsp/features"
+require "./treesitter-lsp/workspace"
 require "./treesitter-lsp/server"
 
 module TreeSitter

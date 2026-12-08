@@ -109,6 +109,36 @@ describe TreeSitter::LSP::Server do
     depth.should be >= 4
   end
 
+  it "searches the definitions of the workspace files and open documents" do
+    root = File.join(Dir.tempdir, "treesitter-lsp-spec-workspace-#{Process.pid}")
+    Dir.mkdir_p(File.join(root, "nested"))
+    Dir.mkdir_p(File.join(root, ".hidden"))
+    File.write(File.join(root, "nested", "file.json"), %({"alpha": {"beta": 1}}\n))
+    File.write(File.join(root, ".hidden", "skipped.json"), %({"alphabet": 1}\n))
+    File.write(File.join(root, "open.json"), %({"stale": 1}\n))
+    open_uri = "file://#{root}/open.json"
+    begin
+      replies, _ = exchange([
+        request("initialize", {capabilities: {} of String => String, rootUri: "file://#{root}"}),
+        notification("textDocument/didOpen", {textDocument: {uri: open_uri, languageId: "json", version: 1,
+                                                             text: %({"alpine": 1}\n)}}),
+        request("workspace/symbol", {query: "ALP"}),
+        request("workspace/symbol", {query: "bt"}),
+      ], [TAGS, QUERIES])
+      result(replies, 1)["capabilities"]["workspaceSymbolProvider"].should be_true
+      symbols = result(replies, 3).as_a
+      symbols.map { |symbol| {symbol["name"].as_s, symbol["location"]["uri"].as_s} }.should eq([
+        {"\"alpine\"", open_uri}, {"\"alpha\"", "file://#{root}/nested/file.json"},
+      ])
+      symbols[1]["kind"].should eq(20)
+      symbols[1]["location"]["range"].should eq(JSON.parse(
+        %({"start": {"line": 0, "character": 1}, "end": {"line": 0, "character": 21}})))
+      result(replies, 4).as_a.map(&.["name"].as_s).should eq(["\"beta\""])
+    ensure
+      FileUtils.rm_rf(root)
+    end
+  end
+
   it "answers empty results for a document without a grammar" do
     replies, _ = exchange([
       initialize_message,
