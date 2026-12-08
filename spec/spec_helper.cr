@@ -16,6 +16,9 @@ File.write(File.join(QUERIES, "json", "highlights.scm"), <<-SCM)
   [(true) (false)] @boolean
   SCM
 File.write(File.join(QUERIES, "json", "folds.scm"), "[(object) (array)] @fold\n")
+TAGS = File.join(Dir.tempdir, "treesitter-lsp-spec-tags-#{Process.pid}")
+Dir.mkdir_p(File.join(TAGS, "json"))
+File.write(File.join(TAGS, "json", "tags.scm"), "(pair key: (string) @definition.key)\n")
 File.write(File.join(QUERIES, "json", "locals.scm"), <<-SCM)
   (object) @local.scope
   (pair key: (string) @local.definition.field)
@@ -23,11 +26,14 @@ File.write(File.join(QUERIES, "json", "locals.scm"), <<-SCM)
 
 Spec.after_suite do
   FileUtils.rm_rf(QUERIES)
+  FileUtils.rm_rf(TAGS)
   TreeSitter::Fixture.clean
 end
 
-# Runs a server over *messages* (requests get ids from 1) and returns every message it wrote, with its exit status.
-def exchange(messages : Array(NamedTuple(method: String, params: JSON::Any?, request: Bool))) : {Array(JSON::Any), Int32}
+# Runs a server over *messages* (requests get ids from 1) with the queries of *directories* and returns every message
+# it wrote, with its exit status.
+def exchange(messages : Array(NamedTuple(method: String, params: JSON::Any?, request: Bool)),
+             directories = [QUERIES]) : {Array(JSON::Any), Int32}
   input = IO::Memory.new
   messages.each_with_index do |message, index|
     body = JSON.build do |json|
@@ -42,7 +48,7 @@ def exchange(messages : Array(NamedTuple(method: String, params: JSON::Any?, req
   end
   input.rewind
   output = IO::Memory.new
-  status = TreeSitter::LSP::Server.new(input, output, [QUERIES]).run
+  status = TreeSitter::LSP::Server.new(input, output, directories).run
   output.rewind
   replies = [] of JSON::Any
   while header = output.gets("\r\n\r\n")

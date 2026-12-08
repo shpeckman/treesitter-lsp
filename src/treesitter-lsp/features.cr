@@ -90,12 +90,13 @@ module TreeSitter::LSP
     end
 
     # Writes the document symbols of *document*: the definitions of its tags query, or of its locals query when the
-    # grammar has no tags query, nested by range.
+    # grammar has no tags query, nested by range. A definition that spans only its name spans the enclosing node.
     def self.document_symbols(json : JSON::Builder, document : Document) : Nil
       json.array do
         tree = document.tree || next
         definitions = if tags = document.grammar.try(&.tags)
-                        tags.tags(tree, document.text.string).select(&.definition?)
+                        root = tree.root
+                        tags.tags(tree, document.text.string).compact_map { |tag| widen(tag, root) if tag.definition? }
                       elsif locals = document.locals
                         local_definitions(locals)
                       else
@@ -113,9 +114,27 @@ module TreeSitter::LSP
         kind = definition.kind || "var"
         next if OUTLINE_SKIPPED.includes?(kind)
         name = definition.node
-        whole = name.parent || name
+        whole = enclosing(name)
         Tag.new(kind, true, definition.name, whole.range, name.range, whole.start_point, whole.end_point, nil)
       end
+    end
+
+    # Returns *tag* spanning the node enclosing its name when it spans only its name (a tags pattern without `@name`).
+    private def self.widen(tag : Tag, root : Node) : Tag
+      return tag unless tag.range == tag.name_range
+      name = root.descendant(tag.name_range.begin, tag.name_range.end) || return tag
+      whole = enclosing(name)
+      tag.copy_with(range: whole.range, start_point: whole.start_point, end_point: whole.end_point)
+    end
+
+    # Returns the nearest ancestor of *node* that spans more than *node*, or *node* itself at the root.
+    private def self.enclosing(node : Node) : Node
+      ancestor = node
+      while parent = ancestor.parent
+        ancestor = parent
+        return ancestor unless ancestor.range == node.range
+      end
+      node
     end
 
     # Writes the symbols of *tags* from *index* while they start before *stop*, each with its nested ones; returns

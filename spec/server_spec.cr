@@ -87,6 +87,15 @@ describe TreeSitter::LSP::Server do
     symbols[0]["selectionRange"]["end"].should eq(JSON.parse(%({"line": 1, "character": 5})))
   end
 
+  it "widens tags definitions without @name to the enclosing node" do
+    replies, _ = exchange([initialize_message, open_message, document_request("textDocument/documentSymbol")],
+      [TAGS, QUERIES])
+    symbols = result(replies, 3).as_a
+    symbols.map { |symbol| {symbol["name"].as_s, symbol["kind"].as_i} }.should eq([{"\"a\"", 20}, {"\"b\"", 20}])
+    symbols[0]["range"]["end"].should eq(JSON.parse(%({"line": 2, "character": 6})))
+    symbols[0]["selectionRange"]["end"].should eq(JSON.parse(%({"line": 1, "character": 5})))
+  end
+
   it "returns nested selection ranges" do
     replies, _ = exchange([initialize_message, open_message,
                            document_request("textDocument/selectionRange", {positions: [{line: 2, character: 4}]})])
