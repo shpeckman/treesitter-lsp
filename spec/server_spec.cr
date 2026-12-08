@@ -79,6 +79,14 @@ describe TreeSitter::LSP::Server do
     ranges.should eq([{0, 4}, {1, 2}])
   end
 
+  it "outlines locals definitions when the grammar has no tags query" do
+    replies, _ = exchange([initialize_message, open_message, document_request("textDocument/documentSymbol")])
+    symbols = result(replies, 3).as_a
+    symbols.map { |symbol| {symbol["name"].as_s, symbol["kind"].as_i} }.should eq([{"\"a\"", 8}, {"\"b\"", 8}])
+    symbols[0]["range"]["end"].should eq(JSON.parse(%({"line": 2, "character": 6})))
+    symbols[0]["selectionRange"]["end"].should eq(JSON.parse(%({"line": 1, "character": 5})))
+  end
+
   it "returns nested selection ranges" do
     replies, _ = exchange([initialize_message, open_message,
                            document_request("textDocument/selectionRange", {positions: [{line: 2, character: 4}]})])

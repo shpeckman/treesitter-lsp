@@ -9,7 +9,7 @@ whose grammar and queries are installed gets the features below, with no per-lan
 | `publishDiagnostics`                | `ERROR` and missing nodes of the tree (syntax errors)           |
 | `semanticTokens/full`               | `highlights.scm`, with `injections.scm` and `locals.scm`        |
 | `foldingRange`                      | `folds.scm`, else every multi-line named node                   |
-| `documentSymbol`                    | `tags.scm` definitions, nested by range                         |
+| `documentSymbol`                    | `tags.scm` definitions, else `locals.scm` ones, nested by range |
 | `definition`, `references`          | `locals.scm` (same document)                                    |
 | `documentHighlight`                 | `locals.scm`: the definition as a write, uses as reads          |
 | `prepareRename`, `rename`           | `locals.scm` (same document, only names with a definition)      |

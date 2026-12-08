@@ -9,8 +9,12 @@ module TreeSitter::LSP
       "constructor" => 9, "enum" => 10, "interface" => 11, "function" => 12, "variable" => 13, "constant" => 14,
       "string" => 15, "number" => 16, "boolean" => 17, "array" => 18, "object" => 19, "key" => 20, "null" => 21,
       "enum_variant" => 22, "enumerator" => 22, "struct" => 23, "event" => 24, "operator" => 25, "type" => 26,
-      "type_parameter" => 26, "macro" => 12, "implementation" => 5, "call" => 12, "reference" => 13,
+      "type_parameter" => 26, "macro" => 12, "implementation" => 5, "call" => 12, "reference" => 13, "var" => 13,
+      "associated" => 22,
     }
+
+    # Locals definition kinds (`@local.definition.<kind>`) left out of the document symbols.
+    OUTLINE_SKIPPED = {"parameter", "import", "label"}
 
     # The most diagnostics reported for one document.
     MAX_DIAGNOSTICS = 100
@@ -85,15 +89,32 @@ module TreeSitter::LSP
       rows.to_a.sort_by! { |range| {range.begin, -range.end} }
     end
 
-    # Writes the document symbols of *document*: the definitions of its tags query, nested by range.
+    # Writes the document symbols of *document*: the definitions of its tags query, or of its locals query when the
+    # grammar has no tags query, nested by range.
     def self.document_symbols(json : JSON::Builder, document : Document) : Nil
       json.array do
-        tags = document.grammar.try(&.tags)
-        tree = document.tree
-        next unless tags && tree
-        definitions = tags.tags(tree, document.text.string).select(&.definition?)
+        tree = document.tree || next
+        definitions = if tags = document.grammar.try(&.tags)
+                        tags.tags(tree, document.text.string).select(&.definition?)
+                      elsif locals = document.locals
+                        local_definitions(locals)
+                      else
+                        next
+                      end
         definitions.sort_by! { |tag| {tag.range.begin, -tag.range.end} }
         symbols(json, document, definitions, 0, definitions.size)
+      end
+    end
+
+    # Returns the definitions of *locals* as tags spanning the node that holds each name, without the kinds in
+    # `OUTLINE_SKIPPED`.
+    private def self.local_definitions(locals : Locals) : Array(Tag)
+      locals.definitions.compact_map do |definition|
+        kind = definition.kind || "var"
+        next if OUTLINE_SKIPPED.includes?(kind)
+        name = definition.node
+        whole = name.parent || name
+        Tag.new(kind, true, definition.name, whole.range, name.range, whole.start_point, whole.end_point, nil)
       end
     end
 

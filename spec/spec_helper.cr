@@ -16,6 +16,10 @@ File.write(File.join(QUERIES, "json", "highlights.scm"), <<-SCM)
   [(true) (false)] @boolean
   SCM
 File.write(File.join(QUERIES, "json", "folds.scm"), "[(object) (array)] @fold\n")
+File.write(File.join(QUERIES, "json", "locals.scm"), <<-SCM)
+  (object) @local.scope
+  (pair key: (string) @local.definition.field)
+  SCM
 
 Spec.after_suite do
   FileUtils.rm_rf(QUERIES)
