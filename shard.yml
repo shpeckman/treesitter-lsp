@@ -1,0 +1,23 @@
+# shard.yml
+name: treesitter-lsp
+version: 0.1.0
+
+authors:
+  - shpeckman
+
+description: |
+  One language server for every Tree-sitter grammar: syntax errors, semantic tokens, symbols, folding, selection
+  ranges, local definitions and references, rename and indentation, from the grammar and its queries.
+
+crystal: ">= 1.21.0"
+
+license: MIT
+
+dependencies:
+  treesitter:
+    github: shpeckman/treesitter
+    version: "~> 0.1.14"
+
+targets:
+  treesitter-lsp:
+    main: src/cli.cr

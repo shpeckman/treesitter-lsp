@@ -1,0 +1,39 @@
+{
+  "name": "treesitter-lsp",
+  "displayName": "Tree-sitter LSP",
+  "description": "Client for treesitter-lsp: one language server for every installed Tree-sitter grammar.",
+  "version": "0.1.0",
+  "publisher": "shpeckman",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/shpeckman/treesitter-lsp" },
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Programming Languages"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "Tree-sitter LSP",
+      "properties": {
+        "treesitterLsp.path": {
+          "type": "string",
+          "default": "treesitter-lsp",
+          "description": "Path of the treesitter-lsp executable."
+        },
+        "treesitterLsp.queryDirectories": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Directories searched for query files before the installed ones."
+        },
+        "treesitterLsp.languages": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Language ids the server handles; empty for every file."
+        }
+      }
+    },
+    "commands": [{ "command": "treesitterLsp.restart", "title": "Tree-sitter LSP: Restart Server" }]
+  },
+  "dependencies": { "vscode-languageclient": "^9.0.1" }
+}

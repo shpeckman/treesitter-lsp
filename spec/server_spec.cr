@@ -1,0 +1,106 @@
+# spec/server_spec.cr
+
+require "./spec_helper"
+
+URI_JSON = "file:///tmp/sample.json"
+TEXT     = %({\n  "a": [1, 2,\n    3],\n  "b": true\n}\n)
+
+def initialize_message(encodings = ["utf-16"])
+  request("initialize", {capabilities: {general: {positionEncodings: encodings}}})
+end
+
+def open_message(text = TEXT)
+  notification("textDocument/didOpen", {textDocument: {uri: URI_JSON, languageId: "json", version: 1, text: text}})
+end
+
+def document_request(method : String, extra = NamedTuple.new)
+  request(method, {textDocument: {uri: URI_JSON}}.merge(extra))
+end
+
+describe TreeSitter::LSP::Server do
+  it "initializes, shuts down and exits with 0" do
+    replies, status = exchange([initialize_message, notification("initialized", {} of String => String),
+                                request("shutdown"), notification("exit")])
+    status.should eq(0)
+    capabilities = result(replies, 1)["capabilities"]
+    capabilities["positionEncoding"].should eq("utf-16")
+    capabilities["semanticTokensProvider"]["full"].should be_true
+    result(replies, 3).raw.should be_nil
+  end
+
+  it "exits with 1 without a shutdown request" do
+    _, status = exchange([initialize_message, notification("exit")])
+    status.should eq(1)
+  end
+
+  it "prefers utf-8 positions when the client offers them" do
+    replies, _ = exchange([initialize_message(["utf-16", "utf-8"])])
+    result(replies, 1)["capabilities"]["positionEncoding"].should eq("utf-8")
+  end
+
+  it "rejects requests before initialize" do
+    replies, _ = exchange([request("shutdown")])
+    replies[0]["error"]["code"].should eq(-32002)
+  end
+
+  it "answers an unknown method with method not found" do
+    replies, _ = exchange([initialize_message, request("workspace/unknown")])
+    replies.find! { |reply| reply["id"]? == 2 }["error"]["code"].should eq(-32601)
+  end
+
+  it "publishes syntax errors and clears them after an incremental fix" do
+    replies, _ = exchange([
+      initialize_message, open_message(%({"a": 1 "b": 2}\n)),
+      notification("textDocument/didChange", {
+        textDocument:   {uri: URI_JSON, version: 2},
+        contentChanges: [{range: {start: {line: 0, character: 8}, end: {line: 0, character: 8}}, text: ","}],
+      }),
+    ])
+    published = replies.select { |reply| reply["method"]? == "textDocument/publishDiagnostics" }
+    published.size.should eq(2)
+    first = published[0]["params"]["diagnostics"].as_a
+    first.size.should eq(1)
+    first[0]["source"].should eq("tree-sitter")
+    published[1]["params"]["version"].should eq(2)
+    published[1]["params"]["diagnostics"].as_a.should be_empty
+  end
+
+  it "encodes semantic tokens from the highlights query" do
+    replies, _ = exchange([initialize_message, open_message, document_request("textDocument/semanticTokens/full")])
+    data = result(replies, 3)["data"].as_a.map(&.as_i)
+    data.size.should eq(6 * 5) # two keys, three numbers, one boolean
+    legend = result(replies, 1).dig("capabilities", "semanticTokensProvider", "legend", "tokenTypes").as_a
+    data[0, 5].should eq([1, 2, 3, legend.index("property").not_nil!, 0])
+  end
+
+  it "folds with the folds query" do
+    replies, _ = exchange([initialize_message, open_message, document_request("textDocument/foldingRange")])
+    ranges = result(replies, 3).as_a.map { |range| {range["startLine"].as_i, range["endLine"].as_i} }
+    ranges.should eq([{0, 4}, {1, 2}])
+  end
+
+  it "returns nested selection ranges" do
+    replies, _ = exchange([initialize_message, open_message,
+                           document_request("textDocument/selectionRange", {positions: [{line: 2, character: 4}]})])
+    range = result(replies, 3)[0]
+    range["range"]["start"].should eq(JSON.parse(%({"line": 2, "character": 4})))
+    depth = 0
+    while range
+      depth += 1
+      range = range["parent"]?
+    end
+    depth.should be >= 4
+  end
+
+  it "answers empty results for a document without a grammar" do
+    replies, _ = exchange([
+      initialize_message,
+      notification("textDocument/didOpen", {textDocument: {uri: "file:///tmp/a.unknown-ext", languageId: "plaintext",
+                                                           version: 1, text: "hello"}}),
+      request("textDocument/foldingRange", {textDocument: {uri: "file:///tmp/a.unknown-ext"}}),
+      request("textDocument/definition", {textDocument: {uri: "file:///tmp/a.unknown-ext"}, position: {line: 0, character: 0}}),
+    ])
+    result(replies, 3).as_a.should be_empty
+    result(replies, 4).raw.should be_nil
+  end
+end
