@@ -24,6 +24,7 @@ module TreeSitter::LSP
       "constant"                => {"variable", ["readonly"]},
       "constant.builtin"        => {"variable", ["readonly", "defaultLibrary"]},
       "constant.macro"          => {"macro", [] of String},
+      "constant.numeric"        => {"number", [] of String},
       "constructor"             => {"class", [] of String},
       "constructor.builtin"     => {"class", ["defaultLibrary"]},
       "embedded"                => {nil, [] of String},

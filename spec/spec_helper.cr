@@ -13,7 +13,7 @@ Dir.mkdir_p(File.join(QUERIES, "json"))
 File.write(File.join(QUERIES, "json", "highlights.scm"), <<-SCM)
   (string) @string
   (pair key: (string) @property)
-  (number) @number
+  (number) @constant.numeric.integer
   [(true) (false)] @keyword.function
   SCM
 File.write(File.join(QUERIES, "json", "folds.scm"), "[(object) (array)] @fold\n")
