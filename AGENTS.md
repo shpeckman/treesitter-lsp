@@ -42,5 +42,6 @@ from installed queries, not language code. The feature table and editor setup ar
   `crystal run editors/claude-code/generate.cr` from the repository root; it skips the official LSP plugins'
   extensions unless `--include .EXT`.
 - Semantic token types come from `SemanticTokens::MAP`. A highlight name with no entry, or one mapped to `nil` (punctuation), produces no token.
+- VS Code shows the semantic tokens of the best-matching provider only, so a language extension's provider hides the client's. The client's exports have `semanticTokens(document)` (absolute `[line, column, length, typeName, modifierNames]`, or `undefined`) for such an extension to merge; see `guides/vscode.rst`.
 - `run.sh` calls the Electron binary `/usr/share/codium/codium` and unsets `VSCODE_IPC_HOOK_CLI`. Otherwise the `codium` launcher can hand off to a running editor and exit 0 without running the tests.
 - Specs compile treesitter's bundled json grammar (`treesitter/fixture`) and write their queries to a temporary directory.

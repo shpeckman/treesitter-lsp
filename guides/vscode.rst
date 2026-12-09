@@ -33,6 +33,25 @@ Settings
 
 The command *Tree-sitter LSP: Restart Server* restarts the server.
 
+Extension API
+-------------
+
+VS Code shows only the semantic tokens of the provider whose document selector
+matches best, and a language-specific provider beats this client's
+every-file selector. Such an extension can merge the server's tokens into its
+own through the API the client exports:
+
+.. code-block:: js
+
+   const api = await vscode.extensions.getExtension("shpeckman.treesitter-lsp").activate();
+   const tokens = await api.semanticTokens(document);
+   // [[line, column, length, "keyword", ["defaultLibrary"]], ...], or undefined
+
+Lines and columns are zero-based UTF-16 positions. ``semanticTokens`` returns
+``undefined`` while no server runs or when ``treesitterLsp.languages`` excludes
+the document. The Crystal doc comment extension (``shpeckman.crystal-doc``)
+uses it.
+
 Integration checks
 ------------------
 

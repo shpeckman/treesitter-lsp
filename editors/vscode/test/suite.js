@@ -40,6 +40,11 @@ exports.run = async () => {
     const tokens = await until("tokens", () => vscode.commands.executeCommand("vscode.provideDocumentSemanticTokens", file));
     assert.ok(tokens.data.length > 20, `${tokens.data.length} values`);
   });
+  await check("semantic tokens api", async () => {
+    const api = vscode.extensions.getExtension("shpeckman.treesitter-lsp").exports;
+    const tokens = await api.semanticTokens(document);
+    assert.ok(tokens.some(([line, , , type]) => line === 0 && type === "keyword"), JSON.stringify(tokens));
+  });
   await check("folding ranges", async () => {
     const ranges = await vscode.commands.executeCommand("vscode.executeFoldingRangeProvider", file);
     assert.ok(ranges.some((range) => range.start === 0 && range.end === 3), JSON.stringify(ranges));
