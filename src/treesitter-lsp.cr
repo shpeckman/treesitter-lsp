@@ -17,6 +17,6 @@ module TreeSitter
   # A language server for every Tree-sitter grammar: `Server` answers the Language Server Protocol over a pair of
   # IOs with what a grammar and its installed queries give.
   module LSP
-    VERSION = "0.1.0"
+    VERSION = {{ read_file("#{__DIR__}/../shard.yml").lines.find(&.starts_with?("version:")).split(":").last.strip }}
   end
 end

@@ -16,9 +16,16 @@ File.write(File.join(QUERIES, "json", "highlights.scm"), <<-SCM)
   [(true) (false)] @boolean
   SCM
 File.write(File.join(QUERIES, "json", "folds.scm"), "[(object) (array)] @fold\n")
-TAGS = File.join(Dir.tempdir, "treesitter-lsp-spec-tags-#{Process.pid}")
+TAGS  = File.join(Dir.tempdir, "treesitter-lsp-spec-tags-#{Process.pid}")
 Dir.mkdir_p(File.join(TAGS, "json"))
 File.write(File.join(TAGS, "json", "tags.scm"), "(pair key: (string) @definition.key)\n")
+CALLS = File.join(Dir.tempdir, "treesitter-lsp-spec-calls-#{Process.pid}")
+Dir.mkdir_p(File.join(CALLS, "json"))
+File.write(File.join(CALLS, "json", "tags.scm"), <<-SCM)
+  ((comment)* @doc . (pair key: (string) @name) @definition.function
+    (#select-adjacent! @doc @name) (#strip! @doc "^//\\s*"))
+  (pair value: (string) @name) @reference.call
+  SCM
 File.write(File.join(QUERIES, "json", "locals.scm"), <<-SCM)
   (object) @local.scope
   (pair key: (string) @local.definition.field)
@@ -27,6 +34,7 @@ File.write(File.join(QUERIES, "json", "locals.scm"), <<-SCM)
 Spec.after_suite do
   FileUtils.rm_rf(QUERIES)
   FileUtils.rm_rf(TAGS)
+  FileUtils.rm_rf(CALLS)
   TreeSitter::Fixture.clean
 end
 

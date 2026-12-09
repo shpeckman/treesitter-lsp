@@ -1,7 +1,7 @@
 {
   "name": "treesitter-lsp",
   "displayName": "Tree-sitter LSP",
-  "description": "Syntax diagnostics, symbols, same-file definitions and references for every installed Tree-sitter grammar",
+  "description": "Syntax diagnostics, symbols, cross-file definitions and references, hovers and call hierarchy for every installed Tree-sitter grammar",
   "author": {
     "name": "shpeckman"
   },

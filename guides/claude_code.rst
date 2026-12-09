@@ -27,7 +27,8 @@ plugin's option *Query directory* is passed as
 ``initializationOptions.queryDirectories``.
 
 Claude gets syntax-error diagnostics after each edit, document and workspace
-symbols, and same-file definitions and references.
+symbols, definitions and references across files, hovers and the call
+hierarchy (``goToImplementation`` is unsupported).
 
 File extensions
 ---------------

@@ -14,7 +14,8 @@ from installed queries, not language code. The feature table and editor setup ar
 - `grammar.cr`: `Grammar` (lazy queries) and `Languages`.
 - `semantic_tokens.cr`: the legend and the highlight-name map.
 - `features.cr`: the remaining requests.
-- `workspace.cr`: `workspace/symbol` over the files below the workspace folders.
+- `workspace.cr`: the index of the open documents and the files below the workspace folders: `workspace/symbol`,
+  `definition`, `references`, `hover` and the call hierarchy.
 - `editors/vscode`: the VSCodium/VS Code client (plain JS, `vscode-languageclient`).
 - `editors/claude-code`: the Claude Code plugin (`.claude-plugin/plugin.json`, generated `.lsp.json`,
   `generate.cr`); the repository root's `.claude-plugin/marketplace.json` lists it.
@@ -23,14 +24,17 @@ from installed queries, not language code. The feature table and editor setup ar
 
 - `Languages#[]?` logs a grammar that fails to load once and caches the `nil`.
 - A rejected query is `nil` and is logged once.
-- Locals features work within one document only, and need a `locals.scm`.
+- Highlights and renames work within one document only, and need a `locals.scm`. Definitions, references, hovers
+  and the call hierarchy also match `tags.scm` names across files by text only; calls are `@reference.call`
+  references (tag kind `call`). A name whose `locals.scm` definition is no tags definition stays local.
 - `documentSymbol` uses `tags.scm` definitions; without a `tags.scm` it lists
   the `locals.scm` definitions (except parameters, imports and labels),
   each spanning the node holding its name. A tags definition without
   `@name` (Helix style) likewise spans the node enclosing its name.
-- `workspace/symbol` walks the workspace folders (`workspaceFolders`, else `rootUri`, else `rootPath`), skipping
-  symbolic links, hidden directories, `node_modules` and files over 1 MiB. It matches names by case-insensitive
-  subsequence, returns at most 500 symbols, and caches each file's definitions by modification time.
+- The workspace index walks the workspace folders (`workspaceFolders`, else `rootUri`, else `rootPath`), skipping
+  symbolic links, hidden directories, `node_modules` and files over 1 MiB, and caches each file's tags by
+  modification time and each open document's by parse. `workspace/symbol` matches names by case-insensitive
+  subsequence and returns at most 500 symbols.
 - Empty strings in `initializationOptions.queryDirectories` are ignored (an unset plugin option).
 - The Claude Code plugin's `.lsp.json` covers the extensions `FileType` knows for the grammars of treesitter's
   `tools/grammars.yml`, installed or not. Claude Code picks a server by file extension only (a `.bashrc` has none),

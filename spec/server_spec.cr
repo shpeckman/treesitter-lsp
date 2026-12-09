@@ -139,6 +139,51 @@ describe TreeSitter::LSP::Server do
     end
   end
 
+  it "resolves definitions, references, hovers and calls across files" do
+    root = File.join(Dir.tempdir, "treesitter-lsp-spec-calls-#{Process.pid}-root")
+    Dir.mkdir_p(root)
+    File.write(File.join(root, "lib.json"), %({\n  // Adds two numbers.\n  "add": "sub",\n  "sub": 1\n}\n))
+    main_uri = "file://#{root}/main.json"
+    lib_uri = "file://#{root}/lib.json"
+    at = {textDocument: {uri: main_uri}, position: {line: 0, character: 10}}
+    begin
+      replies, _ = exchange([
+        request("initialize", {capabilities: {} of String => String, rootUri: "file://#{root}"}),
+        notification("textDocument/didOpen", {textDocument: {uri: main_uri, languageId: "json", version: 1,
+                                                             text: %({"main": "add", "go": "add"}\n)}}),
+        request("textDocument/definition", at),
+        request("textDocument/references", at.merge({context: {includeDeclaration: true}})),
+        request("textDocument/hover", at),
+        request("textDocument/prepareCallHierarchy", at),
+        request("callHierarchy/incomingCalls", {item: {name: "\"add\"", kind: 12, uri: lib_uri,
+                                                       range: {start: {line: 2, character: 2}, end: {line: 2, character: 14}},
+                                                       selectionRange: {start: {line: 2, character: 2}, end: {line: 2, character: 7}}}}),
+        request("callHierarchy/outgoingCalls", {item: {name: "\"add\"", kind: 12, uri: lib_uri,
+                                                       range: {start: {line: 2, character: 2}, end: {line: 2, character: 14}},
+                                                       selectionRange: {start: {line: 2, character: 2}, end: {line: 2, character: 7}}}}),
+      ], [CALLS])
+      capabilities = result(replies, 1)["capabilities"]
+      capabilities["hoverProvider"].should be_true
+      capabilities["callHierarchyProvider"].should be_true
+      span = ->(location : JSON::Any) { {location["uri"].as_s, location["range"]["start"]["line"].as_i,
+                                         location["range"]["start"]["character"].as_i} }
+      result(replies, 3).as_a.map(&span).should eq([{lib_uri, 2, 2}])
+      result(replies, 4).as_a.map(&span).should eq([{main_uri, 0, 9}, {main_uri, 0, 22}, {lib_uri, 2, 2}])
+      result(replies, 5)["contents"]["value"].as_s.should eq("```json\n\"add\": \"sub\",\n```\n\nAdds two numbers.")
+      items = result(replies, 6).as_a
+      items.map { |item| {item["name"].as_s, item["uri"].as_s, item["kind"].as_i} }.should eq([{"\"add\"", lib_uri, 12}])
+      items[0]["range"]["end"].should eq(JSON.parse(%({"line": 2, "character": 14})))
+      incoming = result(replies, 7).as_a
+      incoming.map { |call| {call["from"]["name"].as_s, call["fromRanges"][0]["start"]["character"].as_i} }
+        .should eq([{"\"main\"", 9}, {"\"go\"", 22}])
+      outgoing = result(replies, 8).as_a
+      outgoing.map { |call| {call["to"]["name"].as_s, call["to"]["range"]["start"]["line"].as_i,
+                             call["fromRanges"][0]["start"]["character"].as_i} }.should eq([{"\"sub\"", 3, 9}])
+    ensure
+      FileUtils.rm_rf(root)
+    end
+  end
+
   it "answers empty results for a document without a grammar" do
     replies, _ = exchange([
       initialize_message,

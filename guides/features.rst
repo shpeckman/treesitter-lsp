@@ -27,7 +27,11 @@ language gets the features whose queries it has installed.
    * - ``workspace/symbol``
      - the same definitions in every file below the workspace folders
    * - ``definition``, ``references``
-     - ``locals.scm`` (same document)
+     - ``locals.scm`` within a document, ``tags.scm`` names across files
+   * - ``hover``
+     - the first line and ``@doc`` of the ``tags.scm`` definitions
+   * - ``prepareCallHierarchy``, ``incomingCalls``, ``outgoingCalls``
+     - ``tags.scm`` definitions and ``@reference.call`` references
    * - ``documentHighlight``
      - ``locals.scm``: the definition as a write, uses as reads
    * - ``prepareRename``, ``rename``
@@ -67,16 +71,40 @@ installed ones, and so is each directory in the ``initialize`` request's
 ``initializationOptions.queryDirectories`` (empty strings are ignored).
 Grammar or query failures are reported once with ``window/logMessage``.
 
-Workspace symbols
------------------
+Workspace index
+---------------
 
-``workspace/symbol`` searches the files below the workspace folders
+``workspace/symbol``, cross-file ``definition`` and ``references``,
+``hover`` and the call hierarchy search the files below the workspace folders
 (``workspaceFolders``, else ``rootUri``, else ``rootPath``), each read with
-the grammar its path detects. It skips symbolic links, hidden directories,
-``node_modules`` and files over 1 MiB. Open documents are searched first,
-with their current text.
+the grammar its path detects. They skip symbolic links, hidden directories,
+``node_modules`` and files over 1 MiB. The requesting document is searched
+first, then the other open documents with their current text, then the
+files. Each file's ``tags.scm`` definitions and references (else its
+``locals.scm`` definitions) are cached until its modification time changes,
+so only the first request reads the whole workspace.
 
-A name matches when it holds the characters of the query in order, ignoring
-case. A search returns at most 500 symbols. Each file's definitions are
-cached until its modification time changes, so only the first search reads
-the whole workspace.
+A symbol search matches a name that holds the characters of the query in
+order, ignoring case, and returns at most 500 symbols.
+
+Across files, names match by their text only, as in ctags:
+
+- ``definition`` returns the ``locals.scm`` definition of the name at the
+  cursor, else every ``tags.scm`` definition with its name.
+- ``references`` returns the ``locals.scm`` occurrences, and unless the name
+  is local (its ``locals.scm`` definition is no ``tags.scm`` definition)
+  every ``tags.scm`` reference with its name; definitions when the request
+  includes the declaration. It returns at most 500 locations.
+- ``hover`` shows the first line of each definition with the name (at most
+  5), with its ``@doc`` documentation; for a local name the line of its
+  ``locals.scm`` definition.
+- ``prepareCallHierarchy`` returns the definition named at the cursor, else
+  every definition with that name. Incoming calls are the ``@reference.call``
+  references with the item's name, grouped by the innermost definition
+  holding them (else by file). Outgoing calls are the calls within the
+  item's range, grouped by name, each to the first definition with that
+  name, the item's file first; calls to names without a definition are left
+  out.
+
+The name at the cursor is the ``locals.scm`` symbol there, else the
+``tags.scm`` name there, else the named leaf node there.

@@ -104,9 +104,16 @@ module TreeSitter::LSP
     # Returns the definitions in *tree* of *source*: the tags query ones, else the locals query ones; `nil` when the
     # grammar has neither query.
     def self.definitions(grammar : Grammar, tree : Tree, source : String) : Array(Tag)?
+      tags(grammar, tree, source).try &.select(&.definition?)
+    end
+
+    # :nodoc:
+    # Returns the definitions and references in *tree* of *source*: the tags query ones, else the locals query
+    # definitions; `nil` when the grammar has neither query.
+    def self.tags(grammar : Grammar, tree : Tree, source : String) : Array(Tag)?
       if tags = grammar.tags
         root = tree.root
-        tags.tags(tree, source).compact_map { |tag| widen(tag, root) if tag.definition? }
+        tags.tags(tree, source).map { |tag| tag.definition? ? widen(tag, root) : tag }
       elsif query = grammar.locals
         local_definitions(Locals.new(query, tree.root, source))
       end
@@ -170,26 +177,6 @@ module TreeSitter::LSP
       byte = document.text.byte(params["position"])
       node = locals.symbol(byte) || return
       {locals, node}
-    end
-
-    # Writes the location of the definition of the local symbol at the position of *params*, or `null`.
-    def self.definition(json : JSON::Builder, document : Document, params : JSON::Any) : Nil
-      locals, node = symbol(document, params) || return json.null
-      definition = locals.definition(node) || return json.null
-      location(json, document, definition.node)
-    end
-
-    # Writes the locations of the occurrences of the local symbol at the position of *params*; the definition only
-    # when the request's context includes it.
-    def self.references(json : JSON::Builder, document : Document, params : JSON::Any) : Nil
-      json.array do
-        locals, node = symbol(document, params) || next
-        include_declaration = params.dig?("context", "includeDeclaration").try(&.as_bool?) != false
-        definition = locals.definition(node).try(&.node)
-        locals.references(node).each do |found|
-          location(json, document, found) unless !include_declaration && found == definition
-        end
-      end
     end
 
     # Writes the document highlights of the local symbol at the position of *params*: its definition as a write,
@@ -290,13 +277,6 @@ module TreeSitter::LSP
           json.field("range") { text.write_range(json, text.line_start(row), text.line_start(row) + current) }
           json.field "newText", indentation
         end
-      end
-    end
-
-    private def self.location(json : JSON::Builder, document : Document, node : Node) : Nil
-      json.object do
-        json.field "uri", document.uri
-        json.field("range") { document.text.write_range(json, node.start_byte, node.end_byte) }
       end
     end
   end

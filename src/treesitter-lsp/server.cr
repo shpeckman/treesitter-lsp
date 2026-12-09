@@ -22,7 +22,7 @@ module TreeSitter::LSP
       @initialized = false
       @shutdown = false
       @languages = Languages.new(@query_directories + Queries.directories) { |message| log(message) }
-      @workspace = Workspace.new([] of String, @languages, @encoding)
+      @workspace = Workspace.new([] of String, @languages, @encoding, @documents)
     end
 
     # Answers messages until an `exit` notification or the end of the input; returns the exit status: 0 after a
@@ -86,9 +86,17 @@ module TreeSitter::LSP
         when "textDocument/documentSymbol"
           with_document(json, params, empty: true) { |document| Features.document_symbols(json, document) }
         when "textDocument/definition"
-          with_document(json, params) { |document| Features.definition(json, document, params) }
+          with_document(json, params) { |document| @workspace.definition(json, document, params) }
         when "textDocument/references"
-          with_document(json, params, empty: true) { |document| Features.references(json, document, params) }
+          with_document(json, params, empty: true) { |document| @workspace.references(json, document, params) }
+        when "textDocument/hover"
+          with_document(json, params) { |document| @workspace.hover(json, document, params) }
+        when "textDocument/prepareCallHierarchy"
+          with_document(json, params) { |document| @workspace.prepare_call_hierarchy(json, document, params) }
+        when "callHierarchy/incomingCalls"
+          @workspace.incoming_calls(json, params)
+        when "callHierarchy/outgoingCalls"
+          @workspace.outgoing_calls(json, params)
         when "textDocument/documentHighlight"
           with_document(json, params, empty: true) { |document| Features.document_highlights(json, document, params) }
         when "textDocument/prepareRename"
@@ -100,7 +108,7 @@ module TreeSitter::LSP
         when "textDocument/onTypeFormatting"
           with_document(json, params) { |document| Features.on_type_formatting(json, document, params) }
         when "workspace/symbol"
-          @workspace.symbols(json, params["query"]?.try(&.as_s?) || "", @documents.each_value)
+          @workspace.symbols(json, params["query"]?.try(&.as_s?) || "")
         else
           raise ResponseError.new(ResponseError::METHOD_NOT_FOUND, "unknown method #{method}")
         end
@@ -157,7 +165,7 @@ module TreeSitter::LSP
         extra = directories.compact_map(&.as_s?).reject(&.empty?).map { |directory| Path[directory].expand(home: true).to_s }
         @languages = Languages.new(@query_directories + extra + Queries.directories) { |message| log(message) }
       end
-      @workspace = Workspace.new(workspace_roots(params), @languages, @encoding)
+      @workspace = Workspace.new(workspace_roots(params), @languages, @encoding, @documents)
       JSON.build do |json|
         json.object do
           json.field("capabilities") { capabilities(json) }
@@ -196,6 +204,8 @@ module TreeSitter::LSP
         json.field "workspaceSymbolProvider", true
         json.field "definitionProvider", true
         json.field "referencesProvider", true
+        json.field "hoverProvider", true
+        json.field "callHierarchyProvider", true
         json.field "documentHighlightProvider", true
         json.field("renameProvider") { json.object { json.field "prepareProvider", true } }
         json.field "selectionRangeProvider", true

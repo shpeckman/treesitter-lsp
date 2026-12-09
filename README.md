@@ -3,7 +3,8 @@
 One language server for every Tree-sitter grammar. It loads grammars at run time with
 [treesitter](https://github.com/shpeckman/treesitter) (`Language.load`) and reads their query files, so any language
 whose grammar and queries are installed gets diagnostics, semantic tokens, folding, document and workspace symbols,
-same-file definitions, references, highlights and renames, selection ranges and indentation, with no per-language code.
+definitions and references across files, hovers, call hierarchy, highlights and renames, selection ranges and
+indentation, with no per-language code.
 
 ## Install
 
