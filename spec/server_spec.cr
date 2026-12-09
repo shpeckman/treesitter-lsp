@@ -71,6 +71,7 @@ describe TreeSitter::LSP::Server do
     data.size.should eq(6 * 5) # two keys, three numbers, one boolean
     legend = result(replies, 1).dig("capabilities", "semanticTokensProvider", "legend", "tokenTypes").as_a
     data[0, 5].should eq([1, 2, 3, legend.index("property").not_nil!, 0])
+    data[-2].should eq(legend.index("keyword"))
   end
 
   it "folds with the folds query" do

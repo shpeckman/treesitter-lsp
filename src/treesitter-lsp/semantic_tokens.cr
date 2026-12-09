@@ -37,6 +37,7 @@ module TreeSitter::LSP
       "interface"               => {"interface", [] of String},
       "keyword"                 => {"keyword", [] of String},
       "keyword.directive"       => {"macro", [] of String},
+      "keyword.function"        => {"keyword", [] of String},
       "keyword.modifier"        => {"modifier", [] of String},
       "keyword.operator"        => {"operator", [] of String},
       "label"                   => {"label", [] of String},

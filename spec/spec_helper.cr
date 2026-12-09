@@ -11,9 +11,10 @@ TreeSitter::Language.directories.unshift(TreeSitter::Fixture::DIRECTORY)
 QUERIES = File.join(Dir.tempdir, "treesitter-lsp-spec-#{Process.pid}")
 Dir.mkdir_p(File.join(QUERIES, "json"))
 File.write(File.join(QUERIES, "json", "highlights.scm"), <<-SCM)
+  (string) @string
   (pair key: (string) @property)
   (number) @number
-  [(true) (false)] @boolean
+  [(true) (false)] @keyword.function
   SCM
 File.write(File.join(QUERIES, "json", "folds.scm"), "[(object) (array)] @fold\n")
 TAGS  = File.join(Dir.tempdir, "treesitter-lsp-spec-tags-#{Process.pid}")

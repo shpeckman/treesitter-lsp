@@ -1,6 +1,6 @@
 # shard.yml
 name: treesitter-lsp
-version: 0.1.3
+version: 0.1.4
 
 authors:
   - shpeckman
@@ -16,7 +16,7 @@ license: MIT
 dependencies:
   treesitter:
     github: shpeckman/treesitter
-    version: "~> 0.1.19"
+    version: "~> 0.1.21"
 
 targets:
   treesitter-lsp:
