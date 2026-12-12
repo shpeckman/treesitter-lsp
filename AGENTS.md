@@ -19,6 +19,8 @@ from installed queries, not language code. The feature table and editor setup ar
 - `editors/vscode`: the VSCodium/VS Code client (plain JS, `vscode-languageclient`).
 - `editors/claude-code`: the Claude Code plugin (`.claude-plugin/plugin.json`, generated `.lsp.json`,
   `generate.cr`); the repository root's `.claude-plugin/marketplace.json` lists it.
+- `editors/pi`: the pi extension (TypeScript, no build: `index.ts` tools and hooks, `client.ts` the LSP client,
+  `test/run.ts`); the repository root's `package.json` is its pi package manifest.
 
 ## Gotchas
 
@@ -44,4 +46,10 @@ from installed queries, not language code. The feature table and editor setup ar
 - Semantic token types come from `SemanticTokens::MAP`. A highlight name with no entry, or one mapped to `nil` (punctuation), produces no token.
 - VS Code shows the semantic tokens of the best-matching provider only, so a language extension's provider hides the client's. The client's exports have `semanticTokens(document)` (absolute `[line, column, length, typeName, modifierNames]`, or `undefined`) for such an extension to merge; see `guides/vscode.rst`.
 - `run.sh` calls the Electron binary `/usr/share/codium/codium` and unsets `VSCODE_IPC_HOOK_CLI`. Otherwise the `codium` launcher can hand off to a running editor and exit 0 without running the tests.
+- The pi extension sends each file's text from disk (`didOpen`, then a full-text `didChange` when it differs) before
+  every request, with an empty `languageId` so the server detects the grammar from the path and first line. Positions
+  are UTF-16 (JavaScript string indices), the server's default. Its settings are environment variables
+  (`TREESITTER_LSP`, `TREESITTER_LSP_QUERIES`): pi settings have no extension keys.
+- `editors/pi` runs under pi's jiti and under Node's type stripping (`test/run.ts`): imports keep the `.ts` extension,
+  types are imported with `import type`, and TypeScript-only syntax (enums, parameter properties) is unusable.
 - Specs compile treesitter's bundled json grammar (`treesitter/fixture`) and write their queries to a temporary directory.

@@ -31,6 +31,7 @@ the installed ones.
   directories and workspace symbols
 - [VSCodium / VS Code](guides/vscode.rst): the client extension, its settings and integration checks
 - [Claude Code](guides/claude_code.rst): the plugin, its marketplace and its file extensions
+- [pi](guides/pi.rst): the extension's tools, syntax errors after edits, settings and checks
 
 ## Library
 
@@ -47,6 +48,7 @@ exit TreeSitter::LSP::Server.new(STDIN, STDOUT, query_directories: ["/path/to/qu
 ```sh
 crystal spec                  # uses the json grammar bundled with treesitter
 editors/vscode/test/run.sh    # VSCodium integration checks (needs bin/treesitter-lsp)
+node editors/pi/test/run.ts   # pi extension checks (needs bin/treesitter-lsp and the python grammar)
 ```
 
 ## License

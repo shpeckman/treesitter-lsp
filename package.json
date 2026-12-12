@@ -1,0 +1,11 @@
+{
+  "name": "treesitter-lsp",
+  "private": true,
+  "description": "pi extension: code navigation and syntax errors from treesitter-lsp",
+  "license": "MIT",
+  "type": "module",
+  "keywords": ["pi-package"],
+  "pi": {
+    "extensions": ["./editors/pi/index.ts"]
+  }
+}
