@@ -85,18 +85,19 @@ Locations are ``path:line:column`` (1-based, the column in UTF-16 units)
 followed by the text of their line. Results longer than 2000 lines or 50 KiB
 are cut. See `features <features.rst>`__ for what each request finds.
 
-Syntax errors
--------------
+Problems after edits
+--------------------
 
 After each successful ``edit`` or ``write``, the extension sends the file's
-new text to the server and appends its syntax errors to the tool's result:
+new text to the server and appends its diagnostics (syntax errors and the
+grammar's ``diagnostics.scm`` findings) to the tool's result:
 
 .. code-block:: text
 
-   treesitter-lsp: 1 syntax error after the change:
+   treesitter-lsp: 1 problem after the change:
    src/app.py:3:17 syntax error: unexpected ":"
 
-Nothing is added when the file has no errors, when no grammar is installed for
+Nothing is added when the file has no problems, when no grammar is installed for
 it, or when the server does not answer within 2 seconds.
 
 The grammar is chosen from the file's name and first line, so files without

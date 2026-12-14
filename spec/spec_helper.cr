@@ -27,6 +27,13 @@ File.write(File.join(CALLS, "json", "tags.scm"), <<-SCM)
     (#select-adjacent! @doc @name) (#strip! @doc "^//\\s*"))
   (pair value: (string) @name) @reference.call
   SCM
+LINTS = File.join(Dir.tempdir, "treesitter-lsp-spec-lints-#{Process.pid}")
+Dir.mkdir_p(File.join(LINTS, "json"))
+File.write(File.join(LINTS, "json", "diagnostics.scm"), <<-SCM)
+  ((null) @diagnostic.hint (#set! message "null value"))
+  (true) @diagnostic
+  (false) @unrelated
+  SCM
 File.write(File.join(QUERIES, "json", "locals.scm"), <<-SCM)
   (object) @local.scope
   (pair key: (string) @local.definition.field)
@@ -36,6 +43,7 @@ Spec.after_suite do
   FileUtils.rm_rf(QUERIES)
   FileUtils.rm_rf(TAGS)
   FileUtils.rm_rf(CALLS)
+  FileUtils.rm_rf(LINTS)
   TreeSitter::Fixture.clean
 end
 

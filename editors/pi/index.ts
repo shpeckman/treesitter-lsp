@@ -1,4 +1,4 @@
-// editors/pi/index.ts: the pi extension; code-navigation tools and syntax errors after edits, from treesitter-lsp.
+// editors/pi/index.ts: the pi extension; code-navigation tools and diagnostics after edits, from treesitter-lsp.
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { readFileSync } from "node:fs";
 import { delimiter, isAbsolute, relative, resolve } from "node:path";
@@ -81,7 +81,7 @@ export default function (pi: ExtensionAPI): void {
     }
     if (!diagnostics?.length) return;
     const lines = diagnostics.map((diagnostic) => `${place(ctx.cwd, path, diagnostic.range.start)} ${diagnostic.message}`);
-    const text = `treesitter-lsp: ${count(diagnostics.length, "syntax error")} after the change:\n${lines.join("\n")}`;
+    const text = `treesitter-lsp: ${count(diagnostics.length, "problem")} after the change:\n${lines.join("\n")}`;
     return { content: [...event.content, { type: "text", text }] };
   });
 

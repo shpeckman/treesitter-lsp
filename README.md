@@ -31,7 +31,7 @@ the installed ones.
   directories and workspace symbols
 - [VSCodium / VS Code](guides/vscode.rst): the client extension, its settings and integration checks
 - [Claude Code](guides/claude_code.rst): the plugin, its marketplace and its file extensions
-- [pi](guides/pi.rst): the extension's tools, syntax errors after edits, settings and checks
+- [pi](guides/pi.rst): the extension's tools, problems after edits, settings and checks
 
 ## Library
 

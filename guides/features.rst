@@ -17,7 +17,7 @@ language gets the features whose queries it has installed.
    * - LSP request / notification
      - From
    * - ``publishDiagnostics``
-     - ``ERROR`` and missing nodes of the tree (syntax errors)
+     - ``ERROR`` and missing nodes of the tree (syntax errors) and the captures of ``diagnostics.scm``
    * - ``semanticTokens/full``
      - ``highlights.scm``, with ``injections.scm`` and ``locals.scm``
    * - ``foldingRange``
@@ -81,6 +81,15 @@ underlined from end to end. ``initializationOptions.diagnostics`` sets their
 severity: ``error`` (the default), ``warning``, ``information``, ``hint`` or
 ``off`` for none. An empty string keeps the default; an unknown value is
 logged and ignored.
+
+A grammar's ``diagnostics.scm`` query adds a diagnostic per captured node,
+whatever that setting: ``@diagnostic.error``, ``@diagnostic.warning``,
+``@diagnostic.information`` or ``@diagnostic.hint`` give the severity (a bare
+``@diagnostic`` is a warning), and the pattern's ``(#set! message "...")`` the
+message (else the node type). Other captures are ignored. treesitter's
+``gitignore`` and ``gitattributes`` queries flag patterns git reads
+differently from how they look, such as ``foo**`` or unescaped trailing
+spaces. At most 100 diagnostics are published per document.
 
 Workspace index
 ---------------

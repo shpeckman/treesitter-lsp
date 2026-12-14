@@ -10,6 +10,7 @@ module TreeSitter::LSP
     @highlights : HighlightConfiguration? | Bool = false
     @locals : Query? | Bool = false
     @folds : Query? | Bool = false
+    @diagnostics : Query? | Bool = false
     @indents : {Query, Indents::Convention}? | Bool = false
     @tags : TagsConfiguration? | Bool = false
 
@@ -40,6 +41,11 @@ module TreeSitter::LSP
     # Returns the folds query.
     def folds : Query?
       query(pointerof(@folds), "folds")
+    end
+
+    # Returns the diagnostics query.
+    def diagnostics : Query?
+      query(pointerof(@diagnostics), "diagnostics")
     end
 
     # Returns the indents query and its convention: Helix's when it captures `@outdent` or `@extend`, else

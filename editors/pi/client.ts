@@ -62,7 +62,7 @@ export class Client {
     return this.send(method, params, signal);
   }
 
-  // Returns the syntax errors of *path* as on disk, or undefined when the server does not answer within *timeout* ms.
+  // Returns the diagnostics of *path* as on disk, or undefined when the server does not answer within *timeout* ms.
   async diagnostics(root: string, path: string, timeout: number): Promise<Diagnostic[] | undefined> {
     await this.start(root);
     const uri = this.open(path);

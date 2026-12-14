@@ -105,7 +105,7 @@ test("a symbol missing from the line is an error", async () => {
 test("an edit that breaks the syntax gets its errors appended", async () => {
   const content = await edited("a.py", "def greet(name:\n    return name\n");
   assert.equal(content?.[0], "edited");
-  assert.match(content?.[1] ?? "", /^treesitter-lsp: \d+ syntax errors? after the change:\na\.py:\d+:\d+ /);
+  assert.match(content?.[1] ?? "", /^treesitter-lsp: \d+ problems? after the change:\na\.py:\d+:\d+ /);
 });
 
 test("an edit that fixes the syntax leaves the result unchanged", async () => {

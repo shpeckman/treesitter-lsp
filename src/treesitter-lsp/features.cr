@@ -22,24 +22,41 @@ module TreeSitter::LSP
     # LSP `DiagnosticSeverity` by `initializationOptions.diagnostics` value; `"off"` publishes none.
     SEVERITIES = {"error" => 1, "warning" => 2, "information" => 3, "hint" => 4, "off" => nil}
 
-    # Writes the diagnostics of *document* with *severity*: an error per missing node and per `ERROR` node
-    # without errors inside, innermost only.
-    def self.diagnostics(json : JSON::Builder, document : Document, severity : Int32) : Nil
+    # LSP `DiagnosticSeverity` by diagnostics query capture.
+    DIAGNOSTIC_CAPTURES = {
+      "diagnostic.error" => 1, "diagnostic.warning" => 2, "diagnostic.information" => 3, "diagnostic.hint" => 4,
+      "diagnostic" => 2,
+    }
+
+    # Writes the diagnostics of *document*: with *severity* (`nil` for none) an error per missing node and per
+    # `ERROR` node without errors inside, innermost only; then a diagnostic per node its diagnostics query captures,
+    # with the capture's severity and the pattern's `message` property.
+    def self.diagnostics(json : JSON::Builder, document : Document, severity : Int32?) : Nil
       json.array do
-        tree = document.tree
-        next unless tree && tree.root.has_error?
+        tree = document.tree || next
         count = 0
-        stack = [tree.root]
-        while (node = stack.pop?) && count < MAX_DIAGNOSTICS
-          if node.missing?
-            count += 1
-            diagnostic(json, document, node.start_byte, node.end_byte, "missing #{node.type}", severity)
-          elsif node.error? && !inner_error?(node)
-            count += 1
-            diagnostic(json, document, node.start_byte, node.end_byte, error_message(document, node), severity)
-          elsif node.has_error?
-            (node.child_count - 1).downto(0) { |index| node.child(index).try { |child| stack << child } }
+        if severity && tree.root.has_error?
+          stack = [tree.root]
+          while (node = stack.pop?) && count < MAX_DIAGNOSTICS
+            if node.missing?
+              count += 1
+              diagnostic(json, document, node.start_byte, node.end_byte, "missing #{node.type}", severity)
+            elsif node.error? && !inner_error?(node)
+              count += 1
+              diagnostic(json, document, node.start_byte, node.end_byte, error_message(document, node), severity)
+            elsif node.has_error?
+              (node.child_count - 1).downto(0) { |index| node.child(index).try { |child| stack << child } }
+            end
           end
+        end
+        query = document.grammar.try(&.diagnostics) || next
+        query.each_capture(tree.root, document.text.string) do |capture|
+          break if count >= MAX_DIAGNOSTICS
+          level = DIAGNOSTIC_CAPTURES[capture.name]? || next
+          node = capture.node
+          message = query.properties(capture.pattern, capture.name)["message"]? || node.type
+          count += 1
+          diagnostic(json, document, node.start_byte, node.end_byte, message, level)
         end
       end
     end

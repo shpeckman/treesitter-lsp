@@ -76,6 +76,15 @@ describe TreeSitter::LSP::Server do
     replies.none? { |reply| reply["method"]? == "textDocument/publishDiagnostics" }.should be_true
   end
 
+  it "publishes the captures of the diagnostics query" do
+    replies, _ = exchange([initialize_message(options: {diagnostics: "off"}),
+                           open_message(%({"a": null, "b": true, "c": false}\n))], [LINTS])
+    published = replies.find! { |reply| reply["method"]? == "textDocument/publishDiagnostics" }
+    diagnostics = published["params"]["diagnostics"].as_a
+    diagnostics.map { |item| {item["message"].as_s, item["severity"].as_i, item.dig("range", "start", "character").as_i} }
+      .should eq([{"null value", 4, 6}, {"true", 2, 17}])
+  end
+
   it "encodes semantic tokens from the highlights query" do
     replies, _ = exchange([initialize_message, open_message, document_request("textDocument/semanticTokens/full")])
     data = result(replies, 3)["data"].as_a.map(&.as_i)

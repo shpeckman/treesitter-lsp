@@ -41,6 +41,9 @@ from installed queries, not language code. The feature table and editor setup ar
 - `initializationOptions.diagnostics` sets the syntax-error severity: `error` (default), `warning`, `information`,
   `hint` or `off`; an empty string keeps the default, an unknown value is logged. An `ERROR` node with errors inside
   is reported by those, so a whole-file recovery (braces split across `#ifdef` branches) is not underlined entirely.
+- A `diagnostics.scm` query adds a diagnostic per `@diagnostic.<severity>` capture (bare `@diagnostic`: warning)
+  with the pattern's `(#set! message "...")`, whatever `initializationOptions.diagnostics` says; the pi extension
+  reports both kinds as problems.
 - The Claude Code plugin's `.lsp.json` covers the extensions `FileType` knows for the grammars of treesitter's
   `tools/grammars.yml`, installed or not. Claude Code picks a server by file extension only (a `.bashrc` has none),
   so whole filenames (`Makefile`, `.bashrc`) and shebang files are unreachable there. Regenerate it with

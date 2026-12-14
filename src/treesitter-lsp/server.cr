@@ -240,7 +240,8 @@ module TreeSitter::LSP
     end
 
     private def publish_diagnostics(document : Document) : Nil
-      severity = @severity || return
+      severity = @severity
+      return unless severity || document.grammar.try(&.diagnostics)
       notify("textDocument/publishDiagnostics") do |json|
         json.object do
           json.field "uri", document.uri
