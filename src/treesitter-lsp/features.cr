@@ -19,25 +19,36 @@ module TreeSitter::LSP
     # The most diagnostics reported for one document.
     MAX_DIAGNOSTICS = 100
 
-    # Writes the diagnostics of *document*: an error per `ERROR` node and per missing node, outermost only.
-    def self.diagnostics(json : JSON::Builder, document : Document) : Nil
+    # LSP `DiagnosticSeverity` by `initializationOptions.diagnostics` value; `"off"` publishes none.
+    SEVERITIES = {"error" => 1, "warning" => 2, "information" => 3, "hint" => 4, "off" => nil}
+
+    # Writes the diagnostics of *document* with *severity*: an error per missing node and per `ERROR` node
+    # without errors inside, innermost only.
+    def self.diagnostics(json : JSON::Builder, document : Document, severity : Int32) : Nil
       json.array do
         tree = document.tree
         next unless tree && tree.root.has_error?
         count = 0
         stack = [tree.root]
         while (node = stack.pop?) && count < MAX_DIAGNOSTICS
-          if node.error?
+          if node.missing?
             count += 1
-            diagnostic(json, document, node.start_byte, node.end_byte, error_message(document, node))
-          elsif node.missing?
+            diagnostic(json, document, node.start_byte, node.end_byte, "missing #{node.type}", severity)
+          elsif node.error? && !inner_error?(node)
             count += 1
-            diagnostic(json, document, node.start_byte, node.end_byte, "missing #{node.type}")
+            diagnostic(json, document, node.start_byte, node.end_byte, error_message(document, node), severity)
           elsif node.has_error?
             (node.child_count - 1).downto(0) { |index| node.child(index).try { |child| stack << child } }
           end
         end
       end
+    end
+
+    # Returns whether a child of *node* holds an error; an `ERROR` node recovered around a whole region (braces
+    # split across preprocessor branches) is reported by the errors inside it instead.
+    private def self.inner_error?(node : Node) : Bool
+      node.child_count.times { |index| return true if node.child(index).try(&.has_error?) }
+      false
     end
 
     private def self.error_message(document : Document, node : Node) : String
@@ -47,10 +58,10 @@ module TreeSitter::LSP
     end
 
     private def self.diagnostic(json : JSON::Builder, document : Document, from : Int32, to : Int32,
-                                message : String) : Nil
+                                message : String, severity : Int32) : Nil
       json.object do
         json.field("range") { document.text.write_range(json, from, to) }
-        json.field "severity", 1
+        json.field "severity", severity
         json.field "source", "tree-sitter"
         json.field "message", message
       end

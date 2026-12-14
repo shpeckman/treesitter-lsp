@@ -5,8 +5,8 @@ require "./spec_helper"
 URI_JSON = "file:///tmp/sample.json"
 TEXT     = %({\n  "a": [1, 2,\n    3],\n  "b": true\n}\n)
 
-def initialize_message(encodings = ["utf-16"])
-  request("initialize", {capabilities: {general: {positionEncodings: encodings}}})
+def initialize_message(encodings = ["utf-16"], options = NamedTuple.new)
+  request("initialize", {capabilities: {general: {positionEncodings: encodings}}, initializationOptions: options})
 end
 
 def open_message(text = TEXT)
@@ -63,6 +63,17 @@ describe TreeSitter::LSP::Server do
     first[0]["source"].should eq("tree-sitter")
     published[1]["params"]["version"].should eq(2)
     published[1]["params"]["diagnostics"].as_a.should be_empty
+  end
+
+  it "publishes syntax errors with the configured severity" do
+    replies, _ = exchange([initialize_message(options: {diagnostics: "hint"}), open_message(%({"a": 1 "b": 2}\n))])
+    published = replies.find! { |reply| reply["method"]? == "textDocument/publishDiagnostics" }
+    published["params"]["diagnostics"][0]["severity"].should eq(4)
+  end
+
+  it "publishes no diagnostics when they are off" do
+    replies, _ = exchange([initialize_message(options: {diagnostics: "off"}), open_message(%({"a": 1 "b": 2}\n))])
+    replies.none? { |reply| reply["method"]? == "textDocument/publishDiagnostics" }.should be_true
   end
 
   it "encodes semantic tokens from the highlights query" do

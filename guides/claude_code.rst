@@ -24,7 +24,9 @@ The repository is the plugin's marketplace:
 
 or, from a checkout, ``claude --plugin-dir editors/claude-code``. The
 plugin's option *Query directory* is passed as
-``initializationOptions.queryDirectories``.
+``initializationOptions.queryDirectories`` and *Diagnostics* (``error``,
+``warning``, ``information``, ``hint`` or ``off``; empty for ``error``) as
+``initializationOptions.diagnostics``.
 
 Claude gets syntax-error diagnostics after each edit, document and workspace
 symbols, definitions and references across files, hovers and the call

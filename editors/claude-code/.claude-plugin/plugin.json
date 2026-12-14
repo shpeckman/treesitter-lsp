@@ -15,6 +15,12 @@
       "title": "Query directory",
       "description": "Directory searched for <grammar>/<kind>.scm query files before the installed ones (optional)",
       "default": ""
+    },
+    "diagnostics": {
+      "type": "string",
+      "title": "Diagnostics",
+      "description": "Severity of syntax-error diagnostics: error, warning, information, hint or off (optional, default error)",
+      "default": ""
     }
   }
 }

@@ -38,6 +38,9 @@ from installed queries, not language code. The feature table and editor setup ar
   modification time and each open document's by parse. `workspace/symbol` matches names by case-insensitive
   subsequence and returns at most 500 symbols.
 - Empty strings in `initializationOptions.queryDirectories` are ignored (an unset plugin option).
+- `initializationOptions.diagnostics` sets the syntax-error severity: `error` (default), `warning`, `information`,
+  `hint` or `off`; an empty string keeps the default, an unknown value is logged. An `ERROR` node with errors inside
+  is reported by those, so a whole-file recovery (braces split across `#ifdef` branches) is not underlined entirely.
 - The Claude Code plugin's `.lsp.json` covers the extensions `FileType` knows for the grammars of treesitter's
   `tools/grammars.yml`, installed or not. Claude Code picks a server by file extension only (a `.bashrc` has none),
   so whole filenames (`Makefile`, `.bashrc`) and shebang files are unreachable there. Regenerate it with

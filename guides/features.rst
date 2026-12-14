@@ -71,6 +71,17 @@ installed ones, and so is each directory in the ``initialize`` request's
 ``initializationOptions.queryDirectories`` (empty strings are ignored).
 Grammar or query failures are reported once with ``window/logMessage``.
 
+Diagnostics
+-----------
+
+Each missing node and each ``ERROR`` node is a syntax error. An ``ERROR`` node
+with errors inside is reported by those instead, so a region the parser
+recovers around as a whole (braces split across ``#ifdef`` branches) is not
+underlined from end to end. ``initializationOptions.diagnostics`` sets their
+severity: ``error`` (the default), ``warning``, ``information``, ``hint`` or
+``off`` for none. An empty string keeps the default; an unknown value is
+logged and ignored.
+
 Workspace index
 ---------------
 

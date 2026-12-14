@@ -28,6 +28,9 @@ Settings
      - the executable (default ``treesitter-lsp``)
    * - ``treesitterLsp.queryDirectories``
      - directories searched for query files before the installed ones
+   * - ``treesitterLsp.diagnostics``
+     - severity of syntax errors: ``error`` (default), ``warning``,
+       ``information``, ``hint`` or ``off``
    * - ``treesitterLsp.languages``
      - language ids to handle; empty for every file
 

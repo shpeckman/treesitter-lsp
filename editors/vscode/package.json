@@ -25,6 +25,12 @@
           "default": [],
           "description": "Directories searched for query files before the installed ones."
         },
+        "treesitterLsp.diagnostics": {
+          "type": "string",
+          "enum": ["error", "warning", "information", "hint", "off"],
+          "default": "error",
+          "description": "Severity of syntax-error diagnostics, or off for none."
+        },
         "treesitterLsp.languages": {
           "type": "array",
           "items": { "type": "string" },

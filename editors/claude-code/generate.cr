@@ -65,7 +65,10 @@ json = JSON.build(2) do |builder|
       builder.object do
         builder.field "command", "treesitter-lsp"
         builder.field "args", ["--stdio"]
-        builder.field "initializationOptions", {queryDirectories: ["${user_config.query_directory}"]}
+        builder.field "initializationOptions", {
+          queryDirectories: ["${user_config.query_directory}"],
+          diagnostics:      "${user_config.diagnostics}",
+        }
         builder.field "extensionToLanguage" do
           builder.object { mapping.to_a.sort!.each { |key, grammar| builder.field key, grammar } }
         end

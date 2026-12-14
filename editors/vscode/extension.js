@@ -18,7 +18,10 @@ function start() {
     { command, args: ["--stdio"] },
     {
       documentSelector,
-      initializationOptions: { queryDirectories: config.get("queryDirectories") },
+      initializationOptions: {
+        queryDirectories: config.get("queryDirectories"),
+        diagnostics: config.get("diagnostics"),
+      },
     },
   );
   ready = client.start();

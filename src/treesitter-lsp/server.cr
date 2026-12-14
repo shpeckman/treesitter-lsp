@@ -12,6 +12,8 @@ module TreeSitter::LSP
     # The server's name in `serverInfo`.
     NAME = "treesitter-lsp"
 
+    @severity : Int32? = 1
+
     # Creates a server reading messages from *input* and writing them to *output*; query files are searched in
     # *query_directories* first, then in those an `initialize` request's `initializationOptions.queryDirectories`
     # lists, then in `Queries.directories`.
@@ -165,6 +167,13 @@ module TreeSitter::LSP
         extra = directories.compact_map(&.as_s?).reject(&.empty?).map { |directory| Path[directory].expand(home: true).to_s }
         @languages = Languages.new(@query_directories + extra + Queries.directories) { |message| log(message) }
       end
+      if (name = params.dig?("initializationOptions", "diagnostics").try(&.as_s?)) && !name.empty?
+        if Features::SEVERITIES.has_key?(name)
+          @severity = Features::SEVERITIES[name]
+        else
+          log("unknown diagnostics setting #{name.inspect}; expected one of #{Features::SEVERITIES.keys.join(", ")}")
+        end
+      end
       @workspace = Workspace.new(workspace_roots(params), @languages, @encoding, @documents)
       JSON.build do |json|
         json.object do
@@ -231,11 +240,12 @@ module TreeSitter::LSP
     end
 
     private def publish_diagnostics(document : Document) : Nil
+      severity = @severity || return
       notify("textDocument/publishDiagnostics") do |json|
         json.object do
           json.field "uri", document.uri
           json.field "version", document.version
-          json.field("diagnostics") { Features.diagnostics(json, document) }
+          json.field("diagnostics") { Features.diagnostics(json, document, severity) }
         end
       end
     end
