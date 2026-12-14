@@ -52,6 +52,7 @@
       ".fish": "fish",
       ".frag": "glsl",
       ".geom": "glsl",
+      ".gitconfig": "git_config",
       ".gleam": "gleam",
       ".glsl": "glsl",
       ".gql": "graphql",

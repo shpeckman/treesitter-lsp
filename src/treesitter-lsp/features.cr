@@ -10,7 +10,7 @@ module TreeSitter::LSP
       "string" => 15, "number" => 16, "boolean" => 17, "array" => 18, "object" => 19, "key" => 20, "null" => 21,
       "enum_variant" => 22, "enumerator" => 22, "struct" => 23, "event" => 24, "operator" => 25, "type" => 26,
       "type_parameter" => 26, "macro" => 12, "implementation" => 5, "call" => 12, "reference" => 13, "var" => 13,
-      "associated" => 22,
+      "associated" => 22, "section" => 15,
     }
 
     # Locals definition kinds (`@local.definition.<kind>`) left out of the document symbols.
