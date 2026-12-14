@@ -7,7 +7,7 @@
     {
       "name": "treesitter-lsp",
       "source": "./editors/claude-code",
-      "description": "Syntax diagnostics, symbols, cross-file definitions and references, hovers and call hierarchy for every installed Tree-sitter grammar"
+      "description": "Diagnostics, symbols, cross-file definitions and references, hovers and call hierarchy for every installed Tree-sitter grammar"
     }
   ]
 }
