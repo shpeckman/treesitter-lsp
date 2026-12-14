@@ -13,7 +13,7 @@ file:
 .. code-block:: sh
 
    cd editors/vscode && npm install && npx vsce package
-   codium --install-extension treesitter-lsp-0.1.0.vsix
+   codium --install-extension treesitter-lsp-0.2.0.vsix
 
 Settings
 --------
